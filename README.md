@@ -125,11 +125,22 @@ apiKey: your-openai-key
 **Pros:** High quality, reliable  
 **Cons:** Requires API key, code sent to cloud
 
+### Google Gemini (Cloud) ☁️
+
+```yaml
+provider: gemini
+model: gemini-1.5-flash
+apiKey: your-gemini-key
+```
+
+**Pros:** Extremely fast, high context window, great JSON following.  
+**Cons:** Requires API key, code sent to cloud
+
 ---
 
 ## 📜 Specification Files
 
-Place your team's coding standards in the `specs/` folder:
+Place your team's coding standards in the `specs/` folder. Guardian scans this folder **recursively**, so you can organize your rules into subfolders.
 
 ### Example: `specs/solid.md`
 
@@ -289,7 +300,7 @@ MIT License - see [LICENSE](LICENSE)
 ## 🙏 Credits
 
 Created by **Yonni Aleman**  
-Built with ❤️ using TypeScript, Ollama, Anthropic, and OpenAI
+Built with ❤️ using TypeScript, Ollama, Anthropic, OpenAI, and Google Gemini
 
 ---
 

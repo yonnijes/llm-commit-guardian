@@ -7,16 +7,16 @@ import {
   getStagedFiles,
   filterFilesByExtensions,
   hasStagedChanges,
+  getCommitMessage,
 } from './utils/diff.js';
 import { isDiffCached, getCachedResult, cacheResult } from './utils/cache.js';
-import { readFileSync, existsSync, join } from 'fs';
+import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
+import { join } from 'path';
 
 /**
  * Main hook execution
  */
-async function runHook(): Promise<void> {
-  const startTime = Date.now();
-
+export async function runHook(): Promise<void> {
   // Check if there are staged changes
   if (!hasStagedChanges()) {
     reporter.reportInfo('No staged changes to audit');
@@ -25,6 +25,15 @@ async function runHook(): Promise<void> {
 
   // Load configuration
   const config = loadConfig();
+
+  // Load all spec files
+  const specsPath = join(process.cwd(), config.specsPath);
+  const rules = loadAllSpecs(specsPath);
+
+  if (!rules.trim()) {
+    reporter.reportError('No specification files found in ' + config.specsPath);
+    process.exit(1);
+  }
 
   // Start audit spinner
   reporter.startSpinner(`Auditing code with ${config.provider}/${config.model}...`);
@@ -55,20 +64,28 @@ async function runHook(): Promise<void> {
       return;
     }
 
-    // Load all spec files
-    const specsPath = join(process.cwd(), config.specsPath);
-    const rules = loadAllSpecs(specsPath);
-
-    if (!rules.trim()) {
-      reporter.reportError('No specification files found in ' + config.specsPath);
-      process.exit(1);
-    }
-
     // Create provider and run audit
-    const provider = createProvider(config);
+    const provider = await createProvider(config);
     await provider.initialize(config.apiKey);
 
     const result = await provider.audit(diff, rules);
+
+    // Commit Message Validation
+    if (config.validateCommitMessage) {
+      const commitMsg = getCommitMessage();
+      if (commitMsg) {
+        reporter.reportInfo('Validating commit message...');
+        const msgResult = await provider.audit(
+          `COMMIT_MESSAGE: ${commitMsg}\n\nDIFF_SUMMARY:\n${diff.slice(0, 2000)}`,
+          "Rule: The commit message must accurately describe the changes in the diff. Use Conventional Commits format."
+        );
+        if (msgResult.status === 'FAIL') {
+          // Merge errors
+          result.status = 'FAIL';
+          result.errors.push(...msgResult.errors.map(e => ({ ...e, rule: 'COMMIT_MSG' })));
+        }
+      }
+    }
 
     // Cache result if enabled
     if (config.enableCache) {
@@ -86,31 +103,36 @@ async function runHook(): Promise<void> {
 }
 
 /**
- * Load all spec files from the specs directory
+ * Load all spec files from the specs directory recursively
  */
 function loadAllSpecs(specsPath: string): string {
   const specs: string[] = [];
 
-  try {
-    const files = readFileSync(specsPath, { encoding: 'utf-8' });
-    // This is a simplified version - in production, use fs.readdir
-  } catch (error) {
-    // Try individual spec files
-    const commonSpecs = ['solid.md', 'clean_code.md', 'typescript.md'];
-    
-    for (const spec of commonSpecs) {
-      const specPath = join(specsPath, spec);
-      if (existsSync(specPath)) {
+  if (!existsSync(specsPath)) {
+    return '';
+  }
+
+  function walk(dir: string) {
+    const files = readdirSync(dir);
+    for (const file of files) {
+      const fullPath = join(dir, file);
+      const stat = statSync(fullPath);
+
+      if (stat.isDirectory()) {
+        walk(fullPath);
+      } else if (file.endsWith('.md')) {
         try {
-          const content = readFileSync(specPath, 'utf-8');
-          specs.push(`## ${spec}\n\n${content}\n`);
+          const content = readFileSync(fullPath, 'utf-8');
+          const relativeName = fullPath.replace(specsPath, '').replace(/^[\\\/]/, '');
+          specs.push(`## Spec: ${relativeName}\n\n${content}\n`);
         } catch (error) {
-          // Skip if can't read
+          console.warn(`⚠️  Could not read spec file: ${fullPath}`);
         }
       }
     }
   }
 
+  walk(specsPath);
   return specs.join('\n');
 }
 
