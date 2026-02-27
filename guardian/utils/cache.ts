@@ -1,11 +1,12 @@
 import { createHash } from 'crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'fs';
 import { join } from 'path';
 
 /**
  * Cache directory path
  */
 const CACHE_DIR = join(process.cwd(), '.git', 'guardian-cache');
+const HISTORY_FILE = join(process.cwd(), '.git', 'guardian-history.jsonl');
 
 /**
  * Get cache file path for a diff hash
@@ -20,6 +21,21 @@ function getCachePath(hash: string): string {
 function ensureCacheDir(): void {
   if (!existsSync(CACHE_DIR)) {
     mkdirSync(CACHE_DIR, { recursive: true });
+  }
+}
+
+/**
+ * Log audit to history
+ */
+export function logToHistory(result: any): void {
+  try {
+    const entry = JSON.stringify({
+      timestamp: new Date().toISOString(),
+      ...result
+    }) + '\n';
+    appendFileSync(HISTORY_FILE, entry);
+  } catch (error) {
+    // Ignore history logging errors
   }
 }
 

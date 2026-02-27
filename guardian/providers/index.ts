@@ -7,7 +7,7 @@ import type { GuardianConfig } from '../config.js';
 /**
  * Factory function to create the appropriate LLM provider
  */
-export function createProvider(config: GuardianConfig): LLMProvider {
+export async function createProvider(config: GuardianConfig): Promise<LLMProvider> {
   switch (config.provider) {
     case 'ollama': {
       const provider = new OllamaProvider();
@@ -21,6 +21,12 @@ export function createProvider(config: GuardianConfig): LLMProvider {
     }
     case 'openai': {
       const provider = new OpenAIProvider();
+      provider.setModel(config.model);
+      return provider;
+    }
+    case 'gemini': {
+      const { GeminiProvider } = await import('./gemini.js');
+      const provider = new GeminiProvider();
       provider.setModel(config.model);
       return provider;
     }

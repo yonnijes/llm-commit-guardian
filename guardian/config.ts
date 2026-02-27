@@ -9,7 +9,7 @@ export const GuardianConfigSchema = z.object({
   /**
    * LLM provider to use
    */
-  provider: z.enum(['ollama', 'anthropic', 'openai']).default('ollama'),
+  provider: z.enum(['ollama', 'anthropic', 'openai', 'gemini']).default('ollama'),
   
   /**
    * Model name/identifier
@@ -50,6 +50,11 @@ export const GuardianConfigSchema = z.object({
    * If true, also validate commit message
    */
   validateCommitMessage: z.boolean().default(false),
+
+  /**
+   * Paths or patterns to exclude from audit
+   */
+  exclude: z.array(z.string()).default([]),
 });
 
 export type GuardianConfig = z.infer<typeof GuardianConfigSchema>;
@@ -109,12 +114,26 @@ function parseSimpleYaml(content: string): Record<string, unknown> {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) continue;
     
+    // Handle list items starting with -
+    if (trimmed.startsWith('-')) {
+      // Find the last key added and assume it's an array
+      const keys = Object.keys(result);
+      const lastKey = keys[keys.length - 1];
+      if (lastKey) {
+        if (!Array.isArray(result[lastKey])) {
+          result[lastKey] = [];
+        }
+        (result[lastKey] as any[]).push(trimmed.replace(/^-/, '').trim().replace(/['"]/g, ''));
+      }
+      continue;
+    }
+
     const [key, ...valueParts] = trimmed.split(':');
     if (!key || valueParts.length === 0) continue;
     
     const value = valueParts.join(':').trim();
-    
-    // Handle arrays
+
+    // Handle inline arrays
     if (value.startsWith('[') && value.endsWith(']')) {
       result[key] = value
         .slice(1, -1)

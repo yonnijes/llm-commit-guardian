@@ -4,6 +4,7 @@ import { version } from '../package.json';
 import { reporter } from './reporter.js';
 import { loadConfig } from './config.js';
 import { clearCache } from './utils/cache.js';
+import { writeFileSync, mkdirSync } from 'fs';
 
 const program = new Command();
 
@@ -40,10 +41,13 @@ extensions:
 warnOnly: false
 enableCache: true
 validateCommitMessage: false
+exclude:
+  - node_modules
+  - dist
+  - package-lock.json
 `;
 
     try {
-      const { writeFileSync } = require('fs');
       writeFileSync('.guardian.yaml', configContent);
       console.log('✓ Created .guardian.yaml');
     } catch (error) {
@@ -53,8 +57,6 @@ validateCommitMessage: false
 
     // Create specs directory with sample files
     try {
-      const { mkdirSync, writeFileSync } = require('fs');
-      
       mkdirSync('specs', { recursive: true });
       
       // SOLID spec
@@ -123,12 +125,10 @@ program
   .command('check')
   .description('Manually audit staged changes')
   .option('--warn-only', 'Show warnings but don\'t block', false)
-  .action((options) => {
+  .action(async () => {
     console.log('🔍 Running manual audit...\n');
-    // This would import and run the hook logic
-    // For now, just point to the hook
-    console.log('Running pre-commit hook manually...');
-    console.log('Use: guardian hook\n');
+    const { runHook } = await import('./hook.js');
+    await runHook();
   });
 
 /**
@@ -136,7 +136,7 @@ program
  */
 program
   .command('hook')
-  .description('Run as pre-commit hook (internal use)', { hidden: true })
+  .description('Run as pre-commit hook (internal use)')
   .action(() => {
     // Import and run the hook
     import('./hook.js').then(({ runHook }) => {
@@ -159,6 +159,39 @@ program
       console.log('✓ Cache cleared');
     } else {
       console.error('Unknown cache action:', action);
+      process.exit(1);
+    }
+  });
+
+/**
+ * install command - Install git hook
+ */
+program
+  .command('install')
+  .description('Install guardian as a native git pre-commit hook')
+  .action(() => {
+    try {
+      const { existsSync, writeFileSync, chmodSync } = require('fs');
+      const { join } = require('path');
+      
+      const hooksDir = join(process.cwd(), '.git', 'hooks');
+      if (!existsSync(hooksDir)) {
+        console.error('✗ Not a git repository (no .git/hooks directory)');
+        process.exit(1);
+      }
+
+      const hookPath = join(hooksDir, 'pre-commit');
+      const hookScript = `#!/bin/sh
+# LLM Commit Guardian Hook
+guardian hook
+`;
+
+      writeFileSync(hookPath, hookScript);
+      chmodSync(hookPath, '0755');
+      
+      console.log('✅ Guardian installed as pre-commit hook in .git/hooks/pre-commit');
+    } catch (error) {
+      console.error('✗ Failed to install hook:', error);
       process.exit(1);
     }
   });

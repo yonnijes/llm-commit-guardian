@@ -5,11 +5,11 @@ import { reporter, type AuditResult } from './reporter.js';
 import {
   getStagedDiff,
   getStagedFiles,
-  filterFilesByExtensions,
+  filterFiles,
   hasStagedChanges,
   getCommitMessage,
 } from './utils/diff.js';
-import { isDiffCached, getCachedResult, cacheResult } from './utils/cache.js';
+import { isDiffCached, getCachedResult, cacheResult, logToHistory } from './utils/cache.js';
 import { readFileSync, existsSync, readdirSync, statSync } from 'fs';
 import { join } from 'path';
 
@@ -39,9 +39,9 @@ export async function runHook(): Promise<void> {
   reporter.startSpinner(`Auditing code with ${config.provider}/${config.model}...`);
 
   try {
-    // Get staged files and filter by extensions
+    // Get staged files and filter by extensions and excludes
     const allFiles = getStagedFiles();
-    const relevantFiles = filterFilesByExtensions(allFiles, config.extensions);
+    const relevantFiles = filterFiles(allFiles, config.extensions, config.exclude);
 
     if (relevantFiles.length === 0) {
       reporter.stopSpinner('No relevant files to audit');
@@ -60,6 +60,7 @@ export async function runHook(): Promise<void> {
     if (config.enableCache && isDiffCached(diff)) {
       reporter.reportInfo('Using cached audit result');
       const cachedResult = getCachedResult(diff) as AuditResult;
+      logToHistory({ ...cachedResult, cached: true });
       handleResult(cachedResult, config.warnOnly);
       return;
     }
@@ -91,6 +92,9 @@ export async function runHook(): Promise<void> {
     if (config.enableCache) {
       cacheResult(diff, result);
     }
+
+    // Log to history
+    logToHistory(result);
 
     // Handle result
     handleResult(result, config.warnOnly);

@@ -1,4 +1,5 @@
 import { execSync } from 'child_process';
+import { minimatch } from 'minimatch';
 
 /**
  * Get the git diff of staged files
@@ -33,7 +34,25 @@ export function getStagedFiles(): string[] {
 }
 
 /**
- * Filter files by extensions
+ * Filter files by extensions and exclusions
+ */
+export function filterFiles(files: string[], extensions: string[], excludes: string[] = []): string[] {
+  return files.filter((file) => {
+    // Check extensions
+    const matchesExtension = extensions.some((ext) => file.endsWith(ext));
+    if (!matchesExtension) return false;
+
+    // Check excludes
+    const isExcluded = excludes.some((pattern) => {
+      return minimatch(file, pattern, { dot: true, partial: true }) || file.includes(pattern);
+    });
+
+    return !isExcluded;
+  });
+}
+
+/**
+ * Filter files by extensions (legacy)
  */
 export function filterFilesByExtensions(files: string[], extensions: string[]): string[] {
   return files.filter((file) => extensions.some((ext) => file.endsWith(ext)));
