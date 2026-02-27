@@ -1,0 +1,16 @@
+# LLM Commit Guardian Configuration
+# See README.md for all options
+
+provider: gemini
+model: gemini-1.5-flash
+timeout: 15
+specsPath: specs
+extensions:
+  - .ts
+  - .tsx
+  - .js
+  - .jsx
+  - .py
+warnOnly: false
+enableCache: true
+validateCommitMessage: false
