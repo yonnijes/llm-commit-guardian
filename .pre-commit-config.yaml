@@ -1,0 +1,10 @@
+repos:
+  - repo: local
+    hooks:
+      - id: llm-commit-guardian
+        name: LLM Commit Guardian
+        entry: guardian hook
+        language: node
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
