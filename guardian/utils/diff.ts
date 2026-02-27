@@ -53,12 +53,21 @@ export function hasStagedChanges(): boolean {
   }
 }
 
-/**
- * Get commit message (if available)
- */
+  /**
+   * Get commit message (if available)
+   */
 export function getCommitMessage(): string {
   try {
-    // Try to get commit message from git
+    // When running as a pre-commit hook, the message is often in .git/COMMIT_EDITMSG
+    const { readFileSync, existsSync } = require('fs');
+    const { join } = require('path');
+    const msgPath = join(process.cwd(), '.git', 'COMMIT_EDITMSG');
+    
+    if (existsSync(msgPath)) {
+      return readFileSync(msgPath, 'utf-8').trim();
+    }
+
+    // Fallback to last commit if not in a hook context
     const output = execSync('git log -1 --pretty=%B 2>/dev/null || echo ""', {
       encoding: 'utf-8',
     });

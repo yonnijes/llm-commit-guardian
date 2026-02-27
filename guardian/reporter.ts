@@ -83,7 +83,8 @@ export class Reporter {
 
     result.errors.forEach((error, index) => {
       const num = index + 1;
-      console.log(chalk.yellow(`[${num}]`) + chalk.bold(` ${error.file}:${error.line}`));
+      const fileLink = error.file !== 'unknown' ? chalk.bold(` ${error.file}:${error.line}`) : '';
+      console.log(chalk.yellow(`[${num}]`) + fileLink);
       console.log(chalk.gray(`    Rule: ${error.rule}`));
       console.log(chalk.red(`    ✖ ${error.message}`));
       console.log(chalk.green(`    → ${error.suggestion}`));
