@@ -329,6 +329,30 @@ Built with ❤️ using TypeScript, Ollama, Anthropic, OpenAI, and Google Gemini
 
 ---
 
+## 🚀 Release (Maintainers)
+
+Publish is done once to **npm**, then users can install with either npm or pnpm.
+
+```bash
+# 1) login
+npm login
+
+# 2) dry run (optional but recommended)
+npm publish --dry-run
+
+# 3) release
+npm run release:patch   # or release:minor / release:major
+```
+
+If you prefer pnpm commands locally:
+
+```bash
+pnpm run release:check
+npm version patch
+npm publish
+git push --follow-tags
+```
+
 ## 🐛 Issues & Support
 
 - Report bugs: [GitHub Issues](https://github.com/yonnijes/llm-commit-guardian/issues)
