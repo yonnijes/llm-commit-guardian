@@ -1,5 +1,7 @@
 import { execSync } from 'child_process';
 import { minimatch } from 'minimatch';
+import { readFileSync, existsSync } from 'fs';
+import { join } from 'path';
 
 /**
  * Get the git diff of staged files
@@ -78,8 +80,6 @@ export function hasStagedChanges(): boolean {
 export function getCommitMessage(): string {
   try {
     // When running as a pre-commit hook, the message is often in .git/COMMIT_EDITMSG
-    const { readFileSync, existsSync } = require('fs');
-    const { join } = require('path');
     const msgPath = join(process.cwd(), '.git', 'COMMIT_EDITMSG');
     
     if (existsSync(msgPath)) {

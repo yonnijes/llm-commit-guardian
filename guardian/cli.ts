@@ -4,7 +4,8 @@ import { version } from '../package.json';
 import { reporter } from './reporter.js';
 import { loadConfig } from './config.js';
 import { clearCache } from './utils/cache.js';
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync, existsSync, chmodSync } from 'fs';
+import { join } from 'path';
 
 const program = new Command();
 
@@ -171,9 +172,6 @@ program
   .description('Install guardian as a native git pre-commit hook')
   .action(() => {
     try {
-      const { existsSync, writeFileSync, chmodSync } = require('fs');
-      const { join } = require('path');
-      
       const hooksDir = join(process.cwd(), '.git', 'hooks');
       if (!existsSync(hooksDir)) {
         console.error('✗ Not a git repository (no .git/hooks directory)');
