@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, rmSync } from 'fs';
 import { join } from 'path';
 
 /**
@@ -94,7 +94,6 @@ export function cacheResult(diff: string, result: unknown): void {
  */
 export function clearCache(): void {
   if (existsSync(CACHE_DIR)) {
-    const { rmSync } = require('fs');
     rmSync(CACHE_DIR, { recursive: true, force: true });
   }
 }

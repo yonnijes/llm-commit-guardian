@@ -181,7 +181,15 @@ program
       const hookPath = join(hooksDir, 'pre-commit');
       const hookScript = `#!/bin/sh
 # LLM Commit Guardian Hook
-guardian hook
+set -e
+
+if [ -x ./node_modules/.bin/guardian ]; then
+  ./node_modules/.bin/guardian hook
+elif command -v guardian >/dev/null 2>&1; then
+  guardian hook
+else
+  npx --yes llm-commit-guardian hook
+fi
 `;
 
       writeFileSync(hookPath, hookScript);
