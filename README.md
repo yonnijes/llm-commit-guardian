@@ -11,6 +11,10 @@ Guardian intercepts every `git commit`, analyzes your staged changes against you
 ### 1. Install
 
 ```bash
+# with npm
+npm install -g llm-commit-guardian
+
+# with pnpm
 pnpm add -g llm-commit-guardian
 ```
 
@@ -254,6 +258,11 @@ specsPath: docs/engineering/standards
 ## 🧪 Testing
 
 ```bash
+# npm
+npm install
+npm test
+
+# pnpm
 pnpm install
 pnpm test
 ```
@@ -264,19 +273,24 @@ pnpm test
 
 ```bash
 # Install dependencies
-pnpm install
+npm install
+# or: pnpm install
 
 # Build
-pnpm build
+npm run build
+# or: pnpm build
 
 # Watch mode (dev)
-pnpm dev
+npm run dev
+# or: pnpm dev
 
 # Run tests
-pnpm test
+npm test
+# or: pnpm test
 
 # Type check
-pnpm typecheck
+npm run typecheck
+# or: pnpm typecheck
 ```
 
 ---
@@ -286,7 +300,7 @@ pnpm typecheck
 1. Fork the repo
 2. Create a feature branch
 3. Make your changes
-4. Run tests: `pnpm test`
+4. Run tests: `npm test` (or `pnpm test`)
 5. Submit a PR
 
 ---
