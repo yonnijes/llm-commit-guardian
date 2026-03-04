@@ -29,15 +29,17 @@ This creates:
 - `.guardian.yaml` - Configuration file
 - `specs/` - Directory with rule specifications
 
-### 3. Install the pre-commit hook
+### 3. Install the git hook
 
 ```bash
-# Make sure pre-commit is installed
-pip install pre-commit  # or: brew install pre-commit
-
-# Install the hook
-pre-commit install
+# Native hook installer (recommended)
+guardian install
 ```
+
+This writes `.git/hooks/pre-commit` with a robust fallback strategy:
+1. Local binary: `./node_modules/.bin/guardian hook`
+2. Global binary: `guardian hook`
+3. NPM fallback: `npx --yes llm-commit-guardian hook`
 
 ### 4. Make a commit
 
@@ -86,6 +88,12 @@ enableCache: true
 
 # Validate commit message matches the diff
 validateCommitMessage: false
+
+# Exclude paths/patterns from auditing
+exclude:
+  - node_modules/**
+  - dist/**
+  - package-lock.json
 ```
 
 ---
@@ -186,6 +194,9 @@ guardian check
 
 # Clear audit cache
 guardian cache clear
+
+# Install native pre-commit hook
+guardian install
 
 # Re-initialize with different provider
 guardian init --provider anthropic --model claude-3-5-haiku-20241022
